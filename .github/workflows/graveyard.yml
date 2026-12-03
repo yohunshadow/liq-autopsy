@@ -29,8 +29,10 @@ jobs:
           rm -rf pub && mkdir pub && cd pub
           git init -q -b data
           cp ../graveyard.json .
+          # data-only branch: tell Vercel not to build it (it has no app, so a build would fail)
+          echo '{"git":{"deploymentEnabled":false}}' > vercel.json
           git config user.name "graveyard-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add graveyard.json
+          git add graveyard.json vercel.json
           git commit -qm "graveyard $(date -u +%FT%TZ)"
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" data
