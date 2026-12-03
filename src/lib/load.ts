@@ -1,5 +1,5 @@
 import { buildAutopsy, type Autopsy } from "./autopsy";
-import { getBarsAfter, getClosedPositions, getSeries, isWallet, PhoenixError, type Position } from "./phoenix";
+import { getBarsAfter, getClosedPositions, getMarketRisk, getPositionTrades, getSeries, isWallet, PhoenixError, type Position } from "./phoenix";
 import { dur, price, usd } from "./format";
 
 export type Loaded = { pos: Position; a: Autopsy; after: { t: number; p: number }[] };
@@ -9,7 +9,7 @@ export async function loadAutopsy(wallet: string, posId: string): Promise<Loaded
   const all = await getClosedPositions(wallet);
   const pos = all.find((p) => p.positionId === posId);
   if (!pos) throw new PhoenixError("Position not found for this wallet", 404);
-  const [series, bars] = await Promise.all([
+  const [series, bars, trades, risk] = await Promise.all([
     getSeries(wallet, posId).catch(() => null),
     (async () => {
       const c = pos.closedAt ? Date.parse(pos.closedAt) : Date.now();
@@ -17,8 +17,10 @@ export async function loadAutopsy(wallet: string, posId: string): Promise<Loaded
       if (to - c < 60e3) return [];
       return getBarsAfter(pos.marketSymbol, c, to).catch(() => []);
     })(),
+    getPositionTrades(wallet, posId).catch(() => null),
+    getMarketRisk(pos.marketSymbol).catch(() => null),
   ]);
-  const a = buildAutopsy(pos, series, bars);
+  const a = buildAutopsy(pos, series, bars, Date.now(), { trades, risk });
   const step = Math.max(1, Math.ceil(bars.length / 240));
   const after = bars.filter((_, i) => i % step === 0).map((b) => ({ t: b.time, p: b.markClose ?? b.close }));
   return { pos, a, after };
@@ -43,6 +45,7 @@ export function verdict(a: Autopsy): string {
 }
 
 export function tweetText(a: Autopsy) {
+  if (a.death.kind === "adl-profit") return `Phoenix auto-deleveraged my winning ${a.symbol} ${a.side} at ${usd(a.split.net, { sign: true })}. Autopsy:`;
   return `My ${a.symbol} ${a.side} on Phoenix got liquidated for ${usd(a.split.net)}. Cause of death: a ${(a.moveToDeath * 100).toFixed(1)}% move with ${a.roomAtOpen != null ? (a.roomAtOpen * 100).toFixed(1) + "%" : "no"} room. Autopsy:`;
 }
 

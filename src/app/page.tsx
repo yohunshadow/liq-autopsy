@@ -5,6 +5,8 @@ import WalletForm from "@/components/WalletForm";
 import TopBar from "@/components/TopBar";
 import Footer from "@/components/Footer";
 import { DEMO_CASES } from "@/lib/demo";
+import { Suspense } from "react";
+import LiqFeed from "@/components/LiqFeed";
 
 export default function Home() {
   return (
@@ -24,6 +26,18 @@ export default function Home() {
                 <span className="glow" aria-hidden="true" />{c.label} <span className="blood">{c.loss}</span>
               </Link>
             ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="band" id="recent">
+        <div className="wrap">
+          <h2>Fresh bodies.</h2>
+          <Suspense fallback={<div className="tags" style={{ marginTop: 28 }}><div className="skeleton" /><div className="skeleton" /><div className="skeleton" /></div>}>
+            <LiqFeed />
+          </Suspense>
+          <div className="cases" style={{ marginTop: 24 }}>
+            <Link href="/graveyard" className="halo small" data-magnet><span className="glow" aria-hidden="true" />This week&rsquo;s graveyard</Link>
           </div>
         </div>
       </section>
@@ -69,9 +83,9 @@ export default function Home() {
               <code className="formula">room = |entry − liq| ÷ entry, leverage ≈ 1 ÷ room</code>
             </li>
             <li>
-              <div className="rule-top"><h3>Extra collateral</h3><span className="pill">floor</span></div>
-              <p>Each extra 1 USDC moves the liquidation price by 1 ÷ size. Maintenance-margin drift is ignored, so read it as a minimum.</p>
-              <code className="formula">need = |liq at death − worst price| × size</code>
+              <div className="rule-top"><h3>Extra collateral</h3><span className="pill">estimate</span></div>
+              <p>Solves Phoenix&rsquo;s liquidation estimate with the market&rsquo;s real maintenance rate (factor ÷ tier max leverage). It counts this one position only, so other open positions shift it.</p>
+              <code className="formula">need = |liq at death − worst price| × size × (1 ∓ maintenance)</code>
             </li>
             <li>
               <div className="rule-top"><h3>Max leverage</h3><span className="pill">derived</span></div>

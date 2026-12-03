@@ -10,6 +10,7 @@ export default function Footer() {
           <p>Post-mortems for liquidated Phoenix perps positions.</p>
         </div>
         <nav className="foot-links" aria-label="Footer">
+          <Link href="/graveyard">Graveyard</Link>
           <Link href="/#method">The math</Link>
           <a href={REPO_URL} target="_blank" rel="noreferrer">Source code</a>
           <a href="https://phoenix.trade" target="_blank" rel="noreferrer">Phoenix</a>

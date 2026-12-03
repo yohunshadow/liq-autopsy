@@ -35,6 +35,22 @@ export type SeriesPoint = {
 
 export type Series = { positionId: string; resolution: string; points: SeriesPoint[] };
 
+export type PositionTrade = {
+  timestamp: string;
+  instructionType: string;
+  action: string;
+  tradeType: string;
+  size: string;
+  price: string;
+  realizedPnl: string;
+  fees: string;
+  sizeAfter: string;
+  funding?: string;
+};
+
+/** Market risk params from /view/exchange/market/{symbol}, reduced to what the margin math needs. */
+export type MarketRisk = { baseLotsDecimals: number; maintenanceFactor: number; tiers: { maxLeverage: number; maxSizeBaseLots: number }[] };
+
 export type Bar = { time: number; open: number; high: number; low: number; close: number; markHigh?: number; markLow?: number; markClose?: number };
 
 export class PhoenixError extends Error {
@@ -98,4 +114,26 @@ export async function getBarsAfter(symbol: string, fromMs: number, toMs: number)
     `/candles_v2/${encodeURIComponent(symbol)}?timeframe=${tf}&from=${Math.floor(fromMs)}&to=${Math.floor(toMs)}&limit=1000`,
   );
   return res.bars ?? [];
+}
+
+/** Every fill of one position (opens, manual exits, liquidation fills). */
+export async function getPositionTrades(wallet: string, positionId: string): Promise<PositionTrade[]> {
+  "use cache";
+  cacheLife("hours");
+  const res = await get<{ data: PositionTrade[] }>(`/users/${wallet}/positions/${encodeURIComponent(positionId)}/trades?traderPdaIndex=0`);
+  return res.data ?? [];
+}
+
+/** Leverage tiers and the maintenance factor for a market. */
+export async function getMarketRisk(symbol: string): Promise<MarketRisk> {
+  "use cache";
+  cacheLife("hours");
+  const m = await get<{ baseLotsDecimals: number; riskFactors: { maintenance: number }; leverageTiers: { maxLeverage: number; maxSizeBaseLots: number }[] }>(
+    `/view/exchange/market/${encodeURIComponent(symbol)}`,
+  );
+  return {
+    baseLotsDecimals: m.baseLotsDecimals,
+    maintenanceFactor: m.riskFactors.maintenance / 100,
+    tiers: m.leverageTiers.map((t) => ({ maxLeverage: t.maxLeverage, maxSizeBaseLots: t.maxSizeBaseLots })),
+  };
 }

@@ -336,6 +336,7 @@ details.sources dd { margin: 0; overflow-wrap: anywhere; }
 @media (max-width: 640px) { .grave { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .grave .hide-sm { display: none; } }
 
 /* ---------- autopsy page ---------- */
+.note { max-width: 70ch; padding: 12px 16px; border-left: 2px solid var(--blood); background: var(--ink-2); border-radius: 0 var(--r-1) var(--r-1) 0; color: var(--muted); font-size: 0.9375rem; }
 .verdict { font-family: var(--font-display); font-weight: 700; font-size: clamp(1.4rem, 2.6vw, 2rem); letter-spacing: -0.02em; line-height: 1.15; max-width: 30ch; text-wrap: balance; }
 .panel { border-radius: var(--r-2); background: var(--ink-2); border: 1px solid var(--line); padding: clamp(16px, 2.4vw, 28px); }
 .chart-wrap { position: relative; }

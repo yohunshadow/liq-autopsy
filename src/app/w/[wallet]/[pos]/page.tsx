@@ -53,8 +53,10 @@ async function Body({ params }: { params: Params }) {
     );
   }
   const { pos: p, a, after } = data;
-  const dead = isDeath(p);
-  const loss = Math.abs(Math.min(0, a.split.net));
+  const kind = a.death.kind;
+  const dead = isDeath(p) || kind === "partial";
+  const savable = dead && kind !== "adl-profit";
+  const status = { liquidated: "liquidated", partial: "partly liquidated", "adl-loss": "auto-deleveraged", "adl-profit": "auto-deleveraged in profit", none: p.closeReason ?? "closed" }[kind];
   const neg = [a.split.price, a.split.funding, a.split.fees].map((v) => Math.max(0, -v));
   const negSum = neg.reduce((s, v) => s + v, 0) || 1;
   const shareUrl = `${SITE_URL}/w/${wallet}/${pos}`;
@@ -65,14 +67,26 @@ async function Body({ params }: { params: Params }) {
       <div className="page-head">
         <Link href={`/w/${wallet}`} className="halo small ghost crumb" data-magnet style={{ width: "fit-content" }}><span className="glow" aria-hidden="true" />Case files for {short(wallet)}</Link>
         <span className="mono">case {p.positionId}, time of death {utc(a.closedAt)}</span>
-        <h1 className="rise">{a.symbol} {a.side}, <span className={dead ? "blood" : ""}>{dead ? (p.closeReason === "adl" ? "auto-deleveraged" : "liquidated") : (p.closeReason ?? "closed")}</span></h1>
+        <h1 className="rise">{a.symbol} {a.side}, <span className={savable ? "blood" : ""}>{status}</span></h1>
         <div className="stats rise" style={{ ["--i" as string]: 1 }}>
           <div className="stat"><b className={`num ${a.split.net < 0 ? "blood" : "alive"}`}>{usd(a.split.net, { sign: true })}</b><span>net result</span></div>
           <div className="stat"><b className="num">{dur(a.durationMs)}</b><span>time alive</span></div>
           <div className="stat"><b className="num">{a.liqLeverage ? `${a.liqLeverage.toFixed(1)}x` : "—"}</b><span>effective leverage at open</span></div>
           <div className="stat"><b className="num">{pct(a.roomAtOpen, 2)}</b><span>room to liquidation at open</span></div>
         </div>
-        {dead && <p className="verdict rise" style={{ ["--i" as string]: 2 }}>{verdict(a)}</p>}
+        {savable && <p className="verdict rise" style={{ ["--i" as string]: 2 }}>{verdict(a)}</p>}
+        {kind === "adl-profit" && (
+          <p className="note">You were on the winning side. Phoenix&rsquo;s auto-deleveraging closed this profitable position early to absorb someone else&rsquo;s liquidation, so there is nothing to survive here. The numbers below are what you kept.</p>
+        )}
+        {kind === "adl-loss" && (
+          <p className="note">Auto-deleveraged: the account fell past Phoenix&rsquo;s last-resort threshold, so the position was matched against a profitable trader instead of the order book. The math treats it like a liquidation.</p>
+        )}
+        {kind === "partial" && (
+          <p className="note">A liquidation cut this position, but part of it lived on and closed later. The survival math covers the moment of the liquidation.</p>
+        )}
+        {a.death.earlierExits > 0 && (
+          <p className="note">You closed {fmtQty(a.death.earlierExitSize)} of {fmtQty(a.peakSize)} {a.symbol} by hand before the liquidation ({usd(a.death.earlierRealized, { sign: true })}). Cause of death covers the whole position; the survival math uses the {fmtQty(a.size)} that was liquidated.</p>
+        )}
       </div>
 
       <div className="layout2" style={{ paddingBottom: 24 }}>
@@ -81,7 +95,7 @@ async function Body({ params }: { params: Params }) {
             <h2 className="h2s">The replay</h2>
             <p className="muted" style={{ marginBottom: 12 }}>Drag across the chart to scrub. Mark price per {a.path.length > 200 ? "few minutes" : "minute"}, from Phoenix.</p>
             {a.path.length > 1 ? (
-              <ReplayChart path={a.path} after={dead ? after : []} entry={a.entry} side={a.side} size={a.size} symbol={a.symbol} />
+              <ReplayChart path={a.path} after={savable ? after : []} entry={a.entry} side={a.side} size={a.size} symbol={a.symbol} />
             ) : (
               <p className="empty">Phoenix has no price series for this position.</p>
             )}
@@ -123,10 +137,10 @@ async function Body({ params }: { params: Params }) {
         </aside>
       </div>
 
-      {dead && (
+      {savable && (
         <section style={{ paddingBlock: 24 }}>
           <h2 className="h2s">What would have saved you</h2>
-          <p className="muted" style={{ marginBottom: 16 }}>Same entry, same size. Three ways this trade survives.</p>
+          <p className="muted" style={{ marginBottom: 16 }}>Same entry, same {fmtQty(a.size)} {a.symbol}. Three ways this trade survives.</p>
           <div className="saves">
             <div className="save red tex-halftone rise">
               <span className="mono" style={{ color: "rgb(244 239 233 / 0.8)" }}>more collateral</span>
@@ -146,7 +160,7 @@ async function Body({ params }: { params: Params }) {
               <span className="mono" style={{ color: "rgb(244 239 233 / 0.85)" }}>a stop-loss</span>
               <div>
                 <div className="big num">{a.stop ? `at ${price(a.stop.price)}` : "—"}</div>
-                <p>{a.stop ? <>loses about {usd(a.stop.loss)} instead of {usd(loss)}. You keep {usd(a.stop.saved)}.</> : "No liquidation price on record."}</p>
+                <p>{a.stop ? <>loses about {usd(a.stop.loss)} instead of {usd(a.stop.versus)}. You keep {usd(a.stop.saved)}.</> : "No liquidation price on record."}</p>
               </div>
             </div>
           </div>
@@ -162,15 +176,20 @@ async function Body({ params }: { params: Params }) {
         <details className="method">
           <summary>Show the math for this case</summary>
           <div className="inner">
-            <p>Size <code>{a.size}</code>, entry <code>{price(a.entry)}</code>, liquidation price at open <code>{price(a.liqAtOpen)}</code>, at death <code>{price(a.liqAtDeath)}</code>, last mark <code>{price(a.deathPrice)}</code>.</p>
+            <p>Size liquidated <code>{fmtQty(a.size)}</code>{a.peakSize !== a.size && <> (peak <code>{fmtQty(a.peakSize)}</code>)</>}, entry <code>{price(a.entry)}</code>, liquidation price at open <code>{price(a.liqAtOpen)}</code>, at death <code>{price(a.liqAtDeath)}</code>, last mark <code>{price(a.deathPrice)}</code>{a.death.fillPrice != null && <>, liquidation fills at <code>{price(a.death.fillPrice)}</code></>}.</p>
             <p>Room at open = |entry − liq| ÷ entry = <code>{pct(a.roomAtOpen, 2)}</code>. Effective leverage ≈ 1 ÷ room = <code>{a.liqLeverage?.toFixed(1) ?? "—"}x</code>.</p>
             <p>Net = price {usd(a.split.price, { sign: true })} + funding {usd(a.split.funding, { sign: true })} + fees {usd(a.split.fees, { sign: true })} = <code>{usd(a.split.net, { sign: true })}</code> (Phoenix&rsquo;s own numbers).</p>
-            {dead && <p>Extra collateral = |liq at death − worst price| × size = |{price(a.liqAtDeath)} − {price(a.after.worst)}| × {a.size} = <code>{usd(a.after.extraCollateral ?? NaN)}</code>. Linear model, ignores maintenance-margin drift, so treat it as a floor.</p>}
-            {dead && a.stop && <p>Stop = midpoint of entry and liq at open = <code>{price(a.stop.price)}</code>. Loss ≈ |entry − stop| × size + 3.5 bps taker fee on both legs − funding received.</p>}
-            <p>Data: <code>/v1/users/&#123;wallet&#125;/positions</code>, <code>/positions/&#123;id&#125;/series</code>, <code>/candles_v2</code> on perp-api.phoenix.trade. Fetched live, cached for a few minutes.</p>
+            {savable && a.mmr != null && <p>Maintenance margin for this size = Phoenix&rsquo;s maintenance factor ÷ the tier&rsquo;s max leverage = <code>{pct(a.mmr, 2)}</code> of notional (from <code>/view/exchange/market/{a.symbol}</code>).</p>}
+            {savable && <p>Extra collateral = |liq at death − worst price| × size{a.mmr != null ? <> × (1 {a.side === "long" ? "−" : "+"} {pct(a.mmr, 2)})</> : null} = |{price(a.liqAtDeath)} − {price(a.after.worst)}| × {fmtQty(a.size)}{a.mmr != null ? ` × ${(1 - (a.side === "long" ? 1 : -1) * a.mmr).toFixed(4)}` : ""} = <code>{usd(a.after.extraCollateral ?? NaN)}</code>. Solves Phoenix&rsquo;s liquidation estimate for this one position; other open positions on the same account shift it, so read it as an estimate.</p>}
+            {savable && a.stop && <p>Stop = midpoint of entry and liq at open = <code>{price(a.stop.price)}</code>. Loss ≈ |entry − stop| × size + 3.5 bps taker fee on both legs − funding received.</p>}
+            <p>Data: <code>/v1/users/&#123;wallet&#125;/positions</code>, <code>/positions/&#123;id&#125;/series</code>, <code>/positions/&#123;id&#125;/trades</code>, <code>/candles_v2</code>, <code>/view/exchange/market</code> on perp-api.phoenix.trade. Fetched live, cached for a few minutes.</p>
           </div>
         </details>
       </section>
     </>
   );
+}
+
+function fmtQty(v: number) {
+  return Number.isFinite(v) ? String(+v.toFixed(6)) : "—";
 }
