@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Halftone from "@/components/Halftone";
+import Aura from "@/components/Aura";
 import WalletForm from "@/components/WalletForm";
 import TopBar from "@/components/TopBar";
 import Footer from "@/components/Footer";
@@ -10,6 +11,7 @@ export default function Home() {
     <main>
       <section className="hero">
         <Halftone />
+        <Aura />
         <TopBar />
         <div className="wrap hero-body">
           <h1 className="rise">What actually <span className="strike">killed</span> your trade?</h1>
@@ -50,18 +52,51 @@ export default function Home() {
       </section>
 
       <section className="band" id="method">
-        <div className="wrap stack">
-          <h2>How the math works</h2>
-          <details className="method" open>
-            <summary>Sources and assumptions</summary>
-            <div className="inner">
-              <p>Everything comes from Phoenix&rsquo;s public API at <code>perp-api.phoenix.trade</code>: your closed positions, the per-minute position series (mark price, unrealized PnL and Phoenix&rsquo;s own liquidation price), and mark-price candles after the liquidation.</p>
-              <p><b>Cause of death</b> uses Phoenix&rsquo;s numbers as-is: realized PnL from price, funding paid or received, and fees. They add up to the net loss.</p>
-              <p><b>Extra collateral</b> assumes each extra 1 USDC moves your liquidation price by 1 ÷ position size. That ignores small changes in maintenance margin, so treat it as a minimum.</p>
-              <p><b>Leverage</b> here means 1 ÷ the room you had to the liquidation price. Real exchange leverage is a little lower because of maintenance margin.</p>
-              <p><b>The stop</b> sits halfway between entry and the liquidation price at open, with 3.5 bps taker fees on both sides. Real stops can slip.</p>
-              <p><b>After you were gone</b> looks at up to 24 hours of mark prices after the liquidation.</p>
-            </div>
+        <div className="wrap method-grid">
+          <div className="method-head">
+            <h2>How the math works</h2>
+            <p className="method-lede">Six rules. Phoenix&rsquo;s own numbers wherever they exist; where we estimate, we say so.</p>
+          </div>
+          <ol className="rules">
+            <li>
+              <div className="rule-top"><h3>Cause of death</h3><span className="pill">exact</span></div>
+              <p>Straight from Phoenix&rsquo;s ledger: realized PnL from price, funding paid or received, and fees.</p>
+              <code className="formula">net = price move + funding − fees</code>
+            </li>
+            <li>
+              <div className="rule-top"><h3>Room and leverage</h3><span className="pill">derived</span></div>
+              <p>How far price could move before Phoenix&rsquo;s liquidation price. Exchange leverage reads a little lower because of maintenance margin.</p>
+              <code className="formula">room = |entry − liq| ÷ entry, leverage ≈ 1 ÷ room</code>
+            </li>
+            <li>
+              <div className="rule-top"><h3>Extra collateral</h3><span className="pill">floor</span></div>
+              <p>Each extra 1 USDC moves the liquidation price by 1 ÷ size. Maintenance-margin drift is ignored, so read it as a minimum.</p>
+              <code className="formula">need = |liq at death − worst price| × size</code>
+            </li>
+            <li>
+              <div className="rule-top"><h3>Max leverage</h3><span className="pill">derived</span></div>
+              <p>The leverage whose room would have covered the worst price that actually printed.</p>
+              <code className="formula">max = entry ÷ |entry − worst price|</code>
+            </li>
+            <li>
+              <div className="rule-top"><h3>The stop</h3><span className="pill">estimate</span></div>
+              <p>Halfway between entry and the liquidation price at open, with taker fees on both legs. Real stops can slip.</p>
+              <code className="formula">stop = (entry + liq) ÷ 2, fee = 3.5 bps × 2</code>
+            </li>
+            <li>
+              <div className="rule-top"><h3>After you were gone</h3><span className="pill">exact</span></div>
+              <p>The worst and the latest mark price in up to 24 hours of candles after the liquidation.</p>
+              <code className="formula">window = close → close + 24h</code>
+            </li>
+          </ol>
+          <details className="method sources">
+            <summary>Sources</summary>
+            <dl className="inner">
+              <div><dt>Positions</dt><dd><code>/v1/users/&#123;wallet&#125;/positions</code></dd></div>
+              <div><dt>Per-minute series</dt><dd><code>/v1/users/&#123;wallet&#125;/positions/&#123;id&#125;/series</code></dd></div>
+              <div><dt>Mark candles</dt><dd><code>/v1/candles_v2/&#123;symbol&#125;</code></dd></div>
+              <div><dt>Access</dt><dd>perp-api.phoenix.trade, public and read-only, no key. Cached for a few minutes.</dd></div>
+            </dl>
           </details>
         </div>
       </section>

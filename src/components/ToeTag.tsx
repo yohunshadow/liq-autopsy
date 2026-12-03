@@ -1,7 +1,7 @@
 "use client";
 import { useRef, useState, type ReactNode } from "react";
 
-/** Holographic toe tag share card (BenjaminUIX → holo.spot foil). Tilts and shifts foil with the pointer. */
+/** Foil toe tag share card (BenjaminUIX / holo.spot foil, ember-plum palette). Tilts and shifts foil with the pointer. */
 export default function ToeTag({ children, shareUrl, imageUrl, tweet }: { children: ReactNode; shareUrl: string; imageUrl: string; tweet: string }) {
   const card = useRef<HTMLDivElement>(null);
   const [copied, setCopied] = useState(false);
@@ -27,6 +27,7 @@ export default function ToeTag({ children, shareUrl, imageUrl, tweet }: { childr
         <div className="toe-card" ref={card} data-hot>
           <div className="toe-dots" />
           <div className="toe-foil" />
+          <div className="toe-scrim" />
           <span className="toe-hole" />
           <div className="toe-body">{children}</div>
         </div>

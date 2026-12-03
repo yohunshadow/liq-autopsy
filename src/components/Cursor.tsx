@@ -3,7 +3,7 @@ import { useEffect, useRef } from "react";
 
 const HOT = "a, button, [role=button], summary, [data-hot], label[for]";
 
-/** Spectral halo cursor + magnetic controls + click bursts (after guanmo_ai's "Halo" controls). */
+/** Bracket cursor + magnetic controls + click bursts (after guanmo_ai's "Halo" controls). */
 export default function Cursor() {
   const dot = useRef<HTMLDivElement>(null);
   const ring = useRef<HTMLDivElement>(null);
@@ -94,7 +94,7 @@ export default function Cursor() {
     <>
       <div ref={ring} className="cur-ring" aria-hidden="true" data-hide="true">
         <b />
-        <i />
+        <span className="fr"><i /><i /><i /><i /></span>
       </div>
       <div ref={dot} className="cur-dot" aria-hidden="true" style={{ opacity: 0 }} />
     </>

@@ -39,7 +39,7 @@ Assumptions are also shown in the app under "How the math works" and per case un
 
 ## Stack
 
-Next.js 16 (App Router, Cache Components), React 19, no UI kit. Fonts self-hosted via Fontsource (Bricolage Grotesque, Geist, Geist Mono; OFL). Custom cursor, spectral "halo" controls, canvas halftone and a holo foil card are hand-written CSS/canvas, and all motion respects `prefers-reduced-motion`.
+Next.js 16 (App Router, Cache Components), React 19, no UI kit. Fonts self-hosted via Fontsource (Bricolage Grotesque, Geist, Geist Mono; OFL). Bracket cursor, ember-rim controls, a cursor aura, a canvas halftone that parts like grass, and a foil share card are hand-written CSS/canvas, and all motion respects `prefers-reduced-motion`.
 
 ```bash
 npm install
