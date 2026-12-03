@@ -97,3 +97,7 @@ Optional env: `NEXT_PUBLIC_SITE_URL` for absolute share links (falls back to Ver
 - Reads trader PDA index 0 and up to 600 closed positions per wallet. Phoenix's rate limits are not published; responses are cached.
 
 Built for the Solana Perps & Prediction Markets hackathon, December 2026.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
