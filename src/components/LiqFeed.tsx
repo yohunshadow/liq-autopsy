@@ -19,7 +19,7 @@ export default async function LiqFeed() {
           <Link key={(r.sig || r.positionId) ?? i} href={r.href} className="tag rise" style={{ ["--i" as string]: i }} data-hot>
             <div className="row">
               <span className="sym">{r.symbol} <span className="muted" style={{ fontSize: "1rem" }}>{r.side ?? ""}</span></span>
-              <span className="loss num">{r.netPnl != null ? usd(r.netPnl) : r.notional ? `${usd(r.notional)} cut` : ""}</span>
+              {r.netPnl != null ? <span className="loss num">{usd(r.netPnl)}</span> : <span className="num muted">{r.notional ? `${usd(r.notional)} notional` : ""}</span>}
             </div>
             <div className="row mono"><span>{r.qty ? `${+r.qty.toFixed(4)} at ${price(r.price)}` : "real case"}</span><span>{r.wallet ? short(r.wallet) : ""}</span></div>
             <div className="row mono"><span>{r.time ? utc(r.time) : ""}</span><span className="blood">{r.positionId ? "open autopsy" : "open case files"}</span></div>

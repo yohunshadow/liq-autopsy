@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import TopBar from "@/components/TopBar";
 import Footer from "@/components/Footer";
 import { getGraveyard } from "@/lib/feed";
-import { short, usd, utc } from "@/lib/format";
+import { usd, utc } from "@/lib/format";
 
 export const metadata: Metadata = {
   title: "This week's graveyard — Liquidation Autopsy",
@@ -54,7 +54,7 @@ async function Body() {
             <Link key={r.positionId!} href={`/w/${r.wallet}/${encodeURIComponent(r.positionId!)}`} className="grave">
               <span><b>{r.symbol}</b> <span className="muted">{r.side}</span></span>
               <span className="pill dead">{r.closeReason === "adl" ? "auto-deleveraged" : "liquidated"}</span>
-              <span className="mono hide-sm">{utc(r.time)} · {short(r.wallet!)}</span>
+              <span className="mono hide-sm">{utc(r.time)}</span>
               <span className="r num blood">{usd(r.netPnl!)}</span>
             </Link>
           ))}

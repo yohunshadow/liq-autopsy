@@ -1,7 +1,7 @@
 import { chromium } from "@playwright/test";
 const BASE = process.env.BASE ?? "http://localhost:3123";
 const W = "Wiigm7xxzuE3GdeeFvCpFDDxF6PdaysU4mAA2C1i2M8", P = "1-476932055-140-7";
-const pages = [["home", "/"], ["wallet", `/w/${W}`], ["autopsy", `/w/${W}/${P}`]];
+const pages = [["home", "/"], ["wallet", `/w/${W}`], ["autopsy", `/w/${W}/${P}`], ["graveyard", "/graveyard"]];
 const b = await chromium.launch();
 for (const [vp, size, mobile] of [["desktop", { width: 1440, height: 900 }, false], ["mobile", { width: 390, height: 844 }, true]]) {
   const ctx = await b.newContext({ viewport: size, deviceScaleFactor: mobile ? 2 : 1, isMobile: mobile, hasTouch: mobile });
