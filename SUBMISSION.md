@@ -20,7 +20,7 @@ A post-mortem for every Phoenix perps liquidation: what killed the trade, and ex
 - Hero case (SOL long, ~20.8x, −$221.97): https://liq-autopsy.vercel.app/w/Wiigm7xxzuE3GdeeFvCpFDDxF6PdaysU4mAA2C1i2M8/1-476932055-140-7
 - This week's graveyard: https://liq-autopsy.vercel.app/graveyard
 - Code: https://github.com/yohunshadow/liq-autopsy
-- Demo video: (add link)
+- Demo video: https://youtu.be/s3nLDtZGZbc
 
 ## Description
 
